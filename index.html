@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tüp Bulucu</title>
+<meta name="description" content="Labdaki tüplerin hangi dolapta, hangi rafta, hangi kutuda olduğunu 3 boyutlu gösterir.">
+<meta name="theme-color" content="#3a3fa0">
+<link rel="icon" type="image/svg+xml" href="ikon.svg">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<meta name="apple-mobile-web-app-title" content="Tüp Bulucu">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#eef1f6; --surface:#ffffff; --surface-2:#f5f7fb; --line:#d6dbe6;
+  --fg:#16192b; --muted:#5b6178;
+  --accent:#3a3fa0; --accent-soft:#e3e4f6;
+  --ok:#1f7a4d; --ok-soft:#e1f3e9; --bad:#b3261e; --bad-soft:#fbe4e2;
+  --stage-1:#f7f9fc; --stage-2:#dfe5ef;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10121c; --surface:#191c29; --surface-2:#202436; --line:#33384d;
+  --fg:#e9ebf5; --muted:#9aa0b8; --accent:#9fa4ff; --accent-soft:#2a2d55;
+  --ok:#5fd39a; --ok-soft:#173327; --bad:#ff8a80; --bad-soft:#3d1c1a;
+  --stage-1:#2a2f42; --stage-2:#151826; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10121c; --surface:#191c29; --surface-2:#202436; --line:#33384d;
+  --fg:#e9ebf5; --muted:#9aa0b8; --accent:#9fa4ff; --accent-soft:#2a2d55;
+  --ok:#5fd39a; --ok-soft:#173327; --bad:#ff8a80; --bad-soft:#3d1c1a;
+  --stage-1:#2a2f42; --stage-2:#151826; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.45;
+  padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+p{margin:0}
+.app{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eyebrow{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+button{font:inherit;cursor:pointer;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+button.ghost{background:transparent}
+button.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+button.sm{padding:4px 10px;min-height:34px;font-size:.88rem}
+.chip{border-radius:999px;font-size:.88rem;padding:6px 12px;min-height:36px}
+.chip.on{border-color:var(--ok);color:var(--ok)}
+
+.ara{position:relative}
+.ara input{font:inherit;font-size:1rem;width:100%;padding:12px 14px 12px 42px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg)}
+.ara input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.ara svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+
+.govde{display:grid;gap:12px}
+#sahne{position:relative;height:min(50vh,480px);min-height:300px;border-radius:16px;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(120% 90% at 50% 30%,var(--stage-1),var(--stage-2));touch-action:none}
+#sahne canvas{display:block;width:100%;height:100%}
+.sahne-ust{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.sahne-ust>*{pointer-events:auto}
+.sahne-ust button{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(6px)}
+.ipucu{position:absolute;left:12px;bottom:10px;font-size:.78rem;color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--surface) 70%,transparent);padding:3px 8px;border-radius:6px}
+.yukleniyor{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.95rem}
+
+#panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (min-width:920px){
+  .govde{grid-template-columns:minmax(0,1fr) 390px;align-items:start}
+  #sahne{height:calc(100vh - 190px);max-height:none;position:sticky;top:12px}
+  #panel{max-height:calc(100vh - 190px);overflow:auto}
+}
+.yol{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:.85rem;color:var(--muted)}
+.yol button{border:none;background:none;padding:2px 4px;min-height:0;color:var(--accent);font-weight:600;font-size:.85rem}
+.yol span.ayr{opacity:.6}
+.bas{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.bas h2{font-size:1.2rem}
+.liste{display:flex;flex-direction:column;gap:8px}
+.satir{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;padding:12px;border-radius:12px;font-weight:400}
+.satir:hover{border-color:var(--accent)}
+.satir b{display:block;font-weight:600}
+.satir .alt{font-size:.82rem;color:var(--muted)}
+.tur-ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:.72rem;font-weight:700;font-family:var(--mono)}
+.raf{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:12px;display:flex;flex-direction:column;gap:10px;scroll-margin-top:12px}
+.raf.sec{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.raf-bas{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.raf-bas h3{font-size:.95rem}
+.kutular{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.kutu-btn{flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border-left:6px solid var(--kr,var(--accent));padding:8px 10px;font-weight:400}
+.kutu-btn b{font-weight:600;font-size:.92rem}
+.kutu-btn span{font-size:.78rem;color:var(--muted)}
+.esyalar{display:flex;flex-wrap:wrap;gap:6px}
+.esya-btn{border-radius:999px;font-size:.85rem;padding:4px 11px;min-height:32px;font-weight:500}
+.esya-btn.vurgu{border-color:var(--accent);background:var(--accent-soft)}
+.bos{font-size:.84rem;color:var(--muted)}
+.eylem{display:flex;flex-wrap:wrap;gap:6px}
+
+.izgara-wrap{overflow-x:auto;padding-bottom:4px}
+.izgara{display:grid;grid-template-columns:20px repeat(var(--c),minmax(22px,1fr));gap:4px;min-width:0}
+.izgara .eks{font-size:.66rem;color:var(--muted);display:grid;place-items:center;font-family:var(--mono)}
+.hc{aspect-ratio:1;border-radius:50%;border:1.5px solid var(--line);background:var(--surface-2);padding:0;min-height:0;font-size:.56rem;font-weight:600;overflow:hidden;color:#fff;line-height:1;letter-spacing:-.02em}
+.hc.dolu{background:var(--kr);border-color:color-mix(in srgb,var(--kr) 70%,#000)}
+.hc:hover{border-color:var(--accent)}
+.izgara.lam{grid-template-columns:28px 1fr}
+.izgara.lam .hc{aspect-ratio:auto;height:30px;border-radius:6px;justify-content:flex-start;padding:0 10px;font-size:.82rem;color:var(--fg)}
+.izgara.lam .hc.dolu{color:#fff}
+.hc.vurgu{outline:3px solid var(--accent);outline-offset:2px;animation:nabiz 1s ease-in-out infinite alternate}
+@keyframes nabiz{from{transform:scale(1)}to{transform:scale(1.18)}}
+.icerik{display:flex;flex-direction:column}
+.icerik button{display:grid;grid-template-columns:44px 1fr;gap:8px;text-align:left;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:8px 2px;font-weight:400;justify-content:stretch;min-height:0}
+.icerik button.vurgu{background:var(--accent-soft)}
+.icerik .num{color:var(--muted);font-size:.85rem}
+.icerik .not{display:block;font-size:.8rem;color:var(--muted)}
+.sonuc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;font-weight:400;padding:10px 12px}
+.sonuc b{font-weight:600}
+.sonuc span{font-size:.8rem;color:var(--muted)}
+.durum{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);padding:0;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(10,12,24,.45)}
+dialog form{padding:18px;display:flex;flex-direction:column;gap:12px}
+.alan{display:flex;flex-direction:column;gap:4px}
+.alan label{font-size:.8rem;color:var(--muted);font-weight:500}
+.alan input,.alan select,.alan textarea{font:inherit;font-size:1rem;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--fg)}
+.alan textarea{min-height:60px;resize:vertical}
+.alan input:focus,.alan select:focus,.alan textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.renkler{display:flex;gap:8px;flex-wrap:wrap}
+.renkler label{position:relative}
+.renkler input{position:absolute;opacity:0}
+.renkler span{display:block;width:32px;height:32px;border-radius:50%;background:var(--r);border:3px solid transparent;cursor:pointer}
+.renkler input:checked+span{border-color:var(--fg)}
+.renkler input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.dlg-alt{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.dlg-alt .sol{margin-right:auto}
+.bilgi{font-size:.82rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div><span class="eyebrow">Sena'nın Lab Kiti</span><h1>Tüp Bulucu</h1></div>
+    <button id="giris" class="chip" hidden>Giriş yap</button>
+  </header>
+
+  <div class="ara">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="ara" type="search" placeholder="Tüp ara: CCLP, GAPDH, plazmit…" autocomplete="off" aria-label="Tüp ara">
+  </div>
+
+  <main class="govde">
+    <section id="sahne" aria-label="Laboratuvarın 3 boyutlu görünümü">
+      <div class="yukleniyor" id="yuk">3D lab yükleniyor…</div>
+      <div class="sahne-ust"><button id="genel-btn" class="sm" hidden>‹ Tüm lab</button><span></span></div>
+      <div class="ipucu">Dolaba dokun · sürükle: döndür · iki parmak: yakınlaştır</div>
+    </section>
+    <section id="panel" aria-live="polite"></section>
+  </main>
+</div>
+<dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
